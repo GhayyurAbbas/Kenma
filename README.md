@@ -15,6 +15,12 @@ A tiny Windows tray app that turns rough prompts into clear, well-structured one
 
 [Download](https://github.com/GhayyurAbbas/Kenma/releases/latest) · [Features](#features) · [Engines](#engines) · [Privacy](#privacy) · [FAQ](#faq) · [Build](#build-from-source) · [Feedback](#feedback)
 
+<br>
+
+<img src="docs/demo.gif" width="420" alt="Kenma demo: a rough prompt is typed, the live clarity score updates, Kenma shows a pre-check and polishes the prompt, the structured result appears, and the engine list is shown in Settings">
+
+<sub>A rough one-line request turned into a structured prompt, using Claude Code. Real recording, sped up.</sub>
+
 </div>
 
 ---
@@ -24,10 +30,6 @@ A tiny Windows tray app that turns rough prompts into clear, well-structured one
 *Kenma* (研磨) is Japanese for **polishing, honing**. You paste a quick, vague prompt; Kenma rewrites it with a clear task, context, constraints and output format, and asks the questions that actually matter instead of guessing.
 
 It lives in the system tray, opens with a global shortcut (**Ctrl+Alt+P** by default), and gets out of the way when you're done.
-
-<!-- Screenshot: add docs/screenshot.png and uncomment
-<p align="center"><img src="docs/screenshot.png" width="420" alt="Kenma window"></p>
--->
 
 ## Features
 
