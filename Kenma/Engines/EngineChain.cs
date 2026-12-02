@@ -35,14 +35,20 @@ namespace Kenma.Engines
             return ids.Distinct().ToList();
         }
 
-        public static Task<EnhanceResult> EnhanceAsync(string raw, Settings s, CancellationToken ct) =>
-            RunAsync(Order(s).Select(id => EngineCatalog.Create(id, s)), raw, TimeSpan.FromSeconds(s.TimeoutSeconds), ct);
+        /// <param name="onPartial">See <see cref="RunAsync"/>.</param>
+        public static Task<EnhanceResult> EnhanceAsync(string raw, Settings s, CancellationToken ct, Action<IEngine, string>? onPartial = null) =>
+            RunAsync(Order(s).Select(id => EngineCatalog.Create(id, s)), raw, TimeSpan.FromSeconds(s.TimeoutSeconds), ct, onPartial);
 
         /// <summary>
         /// Tries each engine in turn. An engine is skipped when its readiness check fails, and abandoned (moving on to
         /// the next) when it errors or exceeds <paramref name="perEngineTimeout"/>. Only the user's own cancel stops the walk.
         /// </summary>
-        public static async Task<EnhanceResult> RunAsync(IEnumerable<IEngine> engines, string raw, TimeSpan perEngineTimeout, CancellationToken ct)
+        /// <param name="onPartial">
+        /// When set, engines that can stream report the text received so far. If such an engine then fails, it is called
+        /// once more with an empty string so the caller can discard the partial text before the next engine starts.
+        /// </param>
+        public static async Task<EnhanceResult> RunAsync(IEnumerable<IEngine> engines, string raw, TimeSpan perEngineTimeout,
+            CancellationToken ct, Action<IEngine, string>? onPartial = null)
         {
             var skipped = new List<string>();
             foreach (var engine in engines)
@@ -53,18 +59,23 @@ namespace Kenma.Engines
 
                 using var attempt = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 attempt.CancelAfter(perEngineTimeout);
+                bool streamed = false;
                 try
                 {
-                    var text = await engine.EnhanceAsync(raw, attempt.Token);
+                    var text = onPartial != null && engine is IStreamingEngine streaming
+                        ? await streaming.EnhanceStreamingAsync(raw, partial => { streamed = true; onPartial(engine, partial); }, attempt.Token)
+                        : await engine.EnhanceAsync(raw, attempt.Token);
                     if (skipped.Count > 0) Log.Info($"Used {engine.Name} after: {string.Join("; ", skipped)}");
                     return new EnhanceResult(text, engine, skipped);
                 }
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested)
                 {
+                    if (streamed) onPartial!(engine, "");
                     skipped.Add($"{engine.Name}: no response after {perEngineTimeout.TotalSeconds:0} s");
                 }
                 catch (EnhanceException ex)
                 {
+                    if (streamed) onPartial!(engine, "");
                     skipped.Add($"{engine.Name}: {ex.Message}");
                 }
             }

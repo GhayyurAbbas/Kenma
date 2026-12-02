@@ -48,6 +48,7 @@ namespace Kenma
                 AddAssistant("Paste a rough prompt and press Enter. You'll get a polished, well-structured version, copied to your clipboard.", isResult: false);
                 Input.Focus();
                 RefreshStatus();
+                StartUpdateChecks();
             };
             Connectivity.Changed += () => Dispatcher.BeginInvoke(() =>
             {
@@ -250,6 +251,9 @@ namespace Kenma
             AutoCopyCheck.IsChecked = _settings.AutoCopy;
             SaveHistoryCheck.IsChecked = _settings.SaveHistory;
             RetentionBox.SelectedIndex = _settings.HistoryDays switch { 7 => 0, 30 => 1, 0 => 3, _ => 2 };
+            UpdatesCheck.IsChecked = _settings.CheckForUpdates;
+            AboutVersion.Text = $"Kenma {AppInfo.VersionText}";
+            DiagnosticsNote.Text = "";
             SettingsPanel.Visibility = Visibility.Visible;
         }
 
@@ -418,6 +422,7 @@ namespace Kenma
             _settings.AutoCopy = AutoCopyCheck.IsChecked == true;
             _settings.SaveHistory = SaveHistoryCheck.IsChecked == true;
             _settings.HistoryDays = RetentionBox.SelectedItem is ComboBoxItem { Tag: string tag } && int.TryParse(tag, out var days) ? days : 90;
+            _settings.CheckForUpdates = UpdatesCheck.IsChecked == true;
 
             var hotkeyChanged = HotkeyBox.Text != _settings.Hotkey && Hotkey.TryParse(HotkeyBox.Text, out _, out _);
             if (hotkeyChanged) _settings.Hotkey = HotkeyBox.Text;
@@ -430,6 +435,85 @@ namespace Kenma
             SettingsChanged?.Invoke();
             CloseSettings();
             RefreshStatus();
+        }
+
+        // ---------- about ----------
+
+        void AboutLink_Click(object sender, RoutedEventArgs e)
+        {
+            AppInfo.Open((sender as System.Windows.Documents.Hyperlink)?.Tag switch
+            {
+                "releases" => AppInfo.ReleasesUrl,
+                "bug" => AppInfo.BugReportUrl,
+                "license" => AppInfo.LicenseUrl,
+                _ => AppInfo.RepoUrl
+            });
+        }
+
+        void CopyDiagnostics_Click(object sender, RoutedEventArgs e)
+        {
+            CopyToClipboard(AppInfo.Diagnostics(StatusText.Text));
+            DiagnosticsNote.Text = "Copied. Paste it into your bug report.";
+        }
+
+        // ---------- update check ----------
+
+        readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(1) };
+        string? _updateShown;
+
+        void StartUpdateChecks()
+        {
+            _updateTimer.Tick += (_, _) => CheckForUpdate();
+            _updateTimer.Start();
+            // first check shortly after startup, so it never competes with opening the window
+            var first = new DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+            first.Tick += (_, _) => { first.Stop(); CheckForUpdate(); };
+            first.Start();
+        }
+
+        async void CheckForUpdate()
+        {
+            if (!_settings.CheckForUpdates || DateTime.UtcNow - _settings.LastUpdateCheck < UpdateChecker.Interval) return;
+            _settings.LastUpdateCheck = DateTime.UtcNow;
+            _settings.Save();
+            var update = await UpdateChecker.CheckAsync(CancellationToken.None);
+            if (update == null) return;
+            var version = update.Version.ToString(3);
+            if (version == _settings.SkippedVersion || version == _updateShown) return;
+            _updateShown = version;
+            Log.Info($"Update available: {version}");
+            AddUpdateNotice(update);
+        }
+
+        void AddUpdateNotice(UpdateInfo update)
+        {
+            var version = update.Version.ToString(3);
+            var stack = new StackPanel();
+            var title = Text($"Kenma {version} is available", "AccentTextFillColorPrimaryBrush", 13);
+            title.FontWeight = FontWeights.SemiBold;
+            stack.Children.Add(title);
+            stack.Children.Add(Text($"You have {AppInfo.VersionText}.", "TextFillColorSecondaryBrush", 12));
+
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+            Border? card = null;
+            var open = new Button { Content = "What's new", Style = (Style)FindResource("AccentButtonStyle"), Margin = new Thickness(0, 0, 8, 0) };
+            open.Click += (_, _) => AppInfo.Open(update.Url);
+            var skip = new Button { Content = "Skip this version", Margin = new Thickness(0, 0, 8, 0) };
+            skip.Click += (_, _) =>
+            {
+                _settings.SkippedVersion = version;
+                _settings.Save();
+                Messages.Children.Remove(card);
+            };
+            var later = new Button { Content = "Later" };
+            later.Click += (_, _) => Messages.Children.Remove(card);
+            actions.Children.Add(open);
+            actions.Children.Add(skip);
+            actions.Children.Add(later);
+            stack.Children.Add(actions);
+
+            card = Card(stack);
+            AddWithFade(card);
         }
 
         // ---------- engine status ----------
@@ -582,30 +666,61 @@ namespace Kenma
             AddPreCheck(PreCheck.Analyze(raw));
             var thinking = AddThinking();
 
+            // While an engine streams, its text so far is shown in a draft card that the final result replaces.
+            Border? draft = null;
+            TextBox? draftText = null;
+            var lastPaint = DateTime.MinValue;
+            void OnPartial(IEngine engine, string text)
+            {
+                if (!Dispatcher.CheckAccess()) { Dispatcher.Invoke(() => OnPartial(engine, text)); return; }
+                if (text.Length == 0) // the engine failed part-way; the next one starts from scratch
+                {
+                    if (draft != null) Messages.Children.Remove(draft);
+                    draft = null;
+                    thinking.Visibility = Visibility.Visible;
+                    return;
+                }
+                if (draft == null)
+                {
+                    thinking.Visibility = Visibility.Collapsed;
+                    (draft, draftText) = AddDraft(engine);
+                }
+                else if (DateTime.UtcNow - lastPaint < TimeSpan.FromMilliseconds(50)) return; // the final result repaints anyway
+                lastPaint = DateTime.UtcNow;
+                bool atBottom = Scroller.VerticalOffset >= Scroller.ScrollableHeight - 40;
+                draftText!.Text = text;
+                if (atBottom) Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => Scroller.ScrollToEnd()));
+            }
+            void EndStreaming()
+            {
+                RemoveThinking(thinking);
+                if (draft != null) Messages.Children.Remove(draft);
+            }
+
             // Per-engine timeouts live in EngineChain (a slow engine falls back to the next); this is only the Stop button.
             using var userCancel = new CancellationTokenSource();
             _userCancel = userCancel;
             SetBusy(true);
             try
             {
-                var result = await EngineChain.EnhanceAsync(raw, _settings, userCancel.Token);
-                RemoveThinking(thinking);
+                var result = await EngineChain.EnhanceAsync(raw, _settings, userCancel.Token, OnPartial);
+                EndStreaming();
                 ShowResult(raw, result.Text, result.Engine, result.Skipped);
             }
             catch (OperationCanceledException) when (userCancel.IsCancellationRequested)
             {
-                RemoveThinking(thinking);
+                EndStreaming();
                 AddNotice("Stopped. Your prompt is back in the input box.");
                 if (Input.Text.Length == 0) Input.Text = raw;
             }
             catch (EnhanceException ex)
             {
-                RemoveThinking(thinking);
+                EndStreaming();
                 AddError(ex.Message, retryRaw: raw);
             }
             catch (Exception ex)
             {
-                RemoveThinking(thinking);
+                EndStreaming();
                 Log.Error("Unexpected enhancement failure", ex);
                 AddError("Something unexpected went wrong. Details were written to the log.", retryRaw: raw);
             }
@@ -793,6 +908,27 @@ namespace Kenma
             card.Tag = stop;
             AddWithFade(card);
             return card;
+        }
+
+        /// <summary>A result card that fills in while the engine streams; replaced by the final result.</summary>
+        (Border Card, TextBox Text) AddDraft(IEngine engine)
+        {
+            var stack = new StackPanel();
+            var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+            var (mark, stop) = AnimatedMark(14);
+            mark.Margin = new Thickness(0, 0, 8, 0);
+            head.Children.Add(mark);
+            var label = Text("Writing… · " + EngineLabel(engine), "AccentTextFillColorPrimaryBrush", 12);
+            label.FontWeight = FontWeights.SemiBold;
+            label.VerticalAlignment = VerticalAlignment.Center;
+            head.Children.Add(label);
+            stack.Children.Add(head);
+            var text = SelectableText("", "TextFillColorPrimaryBrush");
+            stack.Children.Add(text);
+            var card = Card(stack);
+            card.Unloaded += (_, _) => stop();
+            AddWithFade(card);
+            return (card, text);
         }
 
         void RemoveThinking(Border thinking)

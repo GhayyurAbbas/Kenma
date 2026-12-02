@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (2026-12-02)
+
+### Added
+- **Streaming:** enhanced prompts appear as they're written with the Anthropic, OpenAI, Gemini, OpenRouter, Ollama and LM Studio engines, instead of after a long wait. If an engine fails part-way, its partial text is discarded and the next engine starts fresh. ([#4](https://github.com/GhayyurAbbas/Kenma/issues/4))
+- **Update notices:** Kenma checks GitHub once a day and shows a notice when a new version is out, with *What's new*, *Skip this version* and *Later*. It can be turned off in Settings, and nothing about you or your prompts is sent. ([#2](https://github.com/GhayyurAbbas/Kenma/issues/2))
+- **About section** in Settings: version, links to GitHub, release notes, bug reports and the license, plus *Copy diagnostics* (version, Windows version and engine; never prompts or keys) for bug reports. ([#3](https://github.com/GhayyurAbbas/Kenma/issues/3))
+- Bug report and feature request forms on GitHub.
+
 ## 1.0.0
 
 ### Changed
