@@ -1,25 +1,36 @@
 {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Sharpen any prompt: a Windows tray app that turns rough prompts into well-structured ones.",
     "homepage": "https://github.com/GhayyurAbbas/Kenma",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/GhayyurAbbas/Kenma/releases/download/v1.0.0/Kenma-1.0.0-win-x64.zip",
-            "hash": "c055e945b58bec54e150bc24aa9d08f0dd32585f99a9a123a4994ff1efba7cb2"
+            "url": "https://github.com/GhayyurAbbas/Kenma/releases/download/v1.1.0/Kenma-1.1.0-win-x64.zip",
+            "hash": "d8cc734df84a1429ad3b0547aa9fe6ac45436156c3afd48d3810ebdf0d417538"
         },
         "arm64": {
-            "url": "https://github.com/GhayyurAbbas/Kenma/releases/download/v1.0.0/Kenma-1.0.0-win-arm64.zip",
-            "hash": "dff251da7ce77170a04544b5e35836fee8535ab4534263dcb2c584c407632bc6"
+            "url": "https://github.com/GhayyurAbbas/Kenma/releases/download/v1.1.0/Kenma-1.1.0-win-arm64.zip",
+            "hash": "08d23571272ee1950f72bebd95688ede614fec0767123d686e1942a58b90948b"
         }
     },
-    "shortcuts": [["Kenma.exe", "Kenma"]],
+    "shortcuts": [
+        [
+            "Kenma.exe",
+            "Kenma"
+        ]
+    ],
     "checkver": "github",
     "autoupdate": {
         "architecture": {
-            "64bit": { "url": "https://github.com/GhayyurAbbas/Kenma/releases/download/v$version/Kenma-$version-win-x64.zip" },
-            "arm64": { "url": "https://github.com/GhayyurAbbas/Kenma/releases/download/v$version/Kenma-$version-win-arm64.zip" }
+            "64bit": {
+                "url": "https://github.com/GhayyurAbbas/Kenma/releases/download/v$version/Kenma-$version-win-x64.zip"
+            },
+            "arm64": {
+                "url": "https://github.com/GhayyurAbbas/Kenma/releases/download/v$version/Kenma-$version-win-arm64.zip"
+            }
         },
-        "hash": { "url": "$baseurl/SHA256SUMS.txt" }
+        "hash": {
+            "url": "$baseurl/SHA256SUMS.txt"
+        }
     }
 }
