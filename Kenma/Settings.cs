@@ -38,6 +38,11 @@ namespace Kenma
         public double Height { get; set; } = 580;
         public bool TrayHintShown { get; set; }
 
+        public bool CheckForUpdates { get; set; } = true;
+        /// <summary>A version the user chose to skip, e.g. "1.2.0"; no notice is shown for it.</summary>
+        public string SkippedVersion { get; set; } = "";
+        public DateTime LastUpdateCheck { get; set; }
+
         /// <summary>Plain-text key written by versions before 0.9; read once, moved to Credential Manager, then dropped.</summary>
         [JsonPropertyName("ApiKey")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

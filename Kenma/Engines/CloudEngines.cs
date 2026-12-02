@@ -9,12 +9,15 @@ using System.Threading.Tasks;
 namespace Kenma.Engines
 {
     /// <summary>Anthropic Messages API.</summary>
-    sealed class AnthropicEngine : IEngine, IModelSource
+    sealed class AnthropicEngine : IStreamingEngine, IModelSource
     {
-        const string Base = "https://api.anthropic.com/v1";
-        readonly string _key, _model;
+        readonly string _key, _model, _base;
 
-        public AnthropicEngine(string key, string model) { _key = key; _model = model; }
+        /// <param name="baseUrl">Overridable for tests only.</param>
+        public AnthropicEngine(string key, string model, string baseUrl = "https://api.anthropic.com/v1")
+        {
+            _key = key; _model = model; _base = baseUrl.TrimEnd('/');
+        }
 
         public string Id => EngineCatalog.Anthropic;
         public string Name => "Anthropic API";
@@ -31,7 +34,7 @@ namespace Kenma.Engines
             return req;
         }
 
-        public async Task<string> EnhanceAsync(string raw, CancellationToken ct)
+        System.Net.Http.HttpRequestMessage Request(string raw, bool stream)
         {
             var body = new JsonObject
             {
@@ -40,7 +43,25 @@ namespace Kenma.Engines
                 ["system"] = Enhancer.SystemPrompt,
                 ["messages"] = new JsonArray(new JsonObject { ["role"] = "user", ["content"] = Enhancer.Wrap(raw) })
             };
-            using var req = Auth(HttpJson.Post($"{Base}/messages", body));
+            if (stream) body["stream"] = true;
+            return Auth(HttpJson.Post($"{_base}/messages", body));
+        }
+
+        public async Task<string> EnhanceStreamingAsync(string raw, Action<string> onText, CancellationToken ct)
+        {
+            using var req = Request(raw, stream: true);
+            return await HttpJson.StreamAsync(req, Name, false, TextDelta, onText, ct);
+        }
+
+        /// <summary>The text in a content_block_delta event; other event types carry none.</summary>
+        static string? TextDelta(JsonNode e) =>
+            e["type"]?.GetValue<string>() == "content_block_delta" && e["delta"]?["type"]?.GetValue<string>() == "text_delta"
+                ? e["delta"]?["text"]?.GetValue<string>()
+                : null;
+
+        public async Task<string> EnhanceAsync(string raw, CancellationToken ct)
+        {
+            using var req = Request(raw, stream: false);
             var node = await HttpJson.SendAsync(req, Name, false, ct);
             var sb = new StringBuilder();
             foreach (var block in node["content"]?.AsArray() ?? new JsonArray())
@@ -50,7 +71,7 @@ namespace Kenma.Engines
 
         public async Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken ct)
         {
-            using var req = Auth(HttpJson.Get($"{Base}/models?limit=100"));
+            using var req = Auth(HttpJson.Get($"{_base}/models?limit=100"));
             var node = await HttpJson.SendAsync(req, Name, false, ct);
             return (node["data"]?.AsArray() ?? new JsonArray()).Select(m => m?["id"]?.GetValue<string>() ?? "").Where(s => s.Length > 0).ToList();
         }
@@ -60,7 +81,7 @@ namespace Kenma.Engines
     /// Any OpenAI-compatible Chat Completions endpoint: OpenAI, OpenRouter, Ollama, LM Studio.
     /// Local servers need no key and pick their first installed model when none is configured.
     /// </summary>
-    sealed class OpenAiCompatibleEngine : IEngine, IModelSource
+    sealed class OpenAiCompatibleEngine : IStreamingEngine, IModelSource
     {
         readonly string _id, _name, _baseUrl, _key, _model;
         readonly bool _local;
@@ -95,7 +116,7 @@ namespace Kenma.Engines
             return req;
         }
 
-        public async Task<string> EnhanceAsync(string raw, CancellationToken ct)
+        async Task<System.Net.Http.HttpRequestMessage> RequestAsync(string raw, bool stream, CancellationToken ct)
         {
             var model = _model;
             if (model.Length == 0 && _local)
@@ -107,14 +128,26 @@ namespace Kenma.Engines
             var body = new JsonObject
             {
                 ["model"] = model,
-                ["stream"] = false,
+                ["stream"] = stream,
                 ["messages"] = new JsonArray(
                     new JsonObject { ["role"] = "system", ["content"] = Enhancer.SystemPrompt },
                     new JsonObject { ["role"] = "user", ["content"] = Enhancer.Wrap(raw) })
             };
-            using var req = Auth(HttpJson.Post($"{_baseUrl}/chat/completions", body));
+            return Auth(HttpJson.Post($"{_baseUrl}/chat/completions", body));
+        }
+
+        public async Task<string> EnhanceAsync(string raw, CancellationToken ct)
+        {
+            using var req = await RequestAsync(raw, stream: false, ct);
             var node = await HttpJson.SendAsync(req, _name, _local, ct);
             return HttpJson.Required(node["choices"]?[0]?["message"]?["content"]?.GetValue<string>(), _name);
+        }
+
+        public async Task<string> EnhanceStreamingAsync(string raw, Action<string> onText, CancellationToken ct)
+        {
+            using var req = await RequestAsync(raw, stream: true, ct);
+            return await HttpJson.StreamAsync(req, _name, _local,
+                chunk => chunk["choices"]?[0]?["delta"]?["content"]?.GetValue<string>(), onText, ct);
         }
 
         public async Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken ct)
@@ -127,12 +160,15 @@ namespace Kenma.Engines
     }
 
     /// <summary>Google Gemini generateContent API.</summary>
-    sealed class GeminiEngine : IEngine, IModelSource
+    sealed class GeminiEngine : IStreamingEngine, IModelSource
     {
-        const string Base = "https://generativelanguage.googleapis.com/v1beta";
-        readonly string _key, _model;
+        readonly string _key, _model, _base;
 
-        public GeminiEngine(string key, string model) { _key = key; _model = model.StartsWith("models/") ? model[7..] : model; }
+        /// <param name="baseUrl">Overridable for tests only.</param>
+        public GeminiEngine(string key, string model, string baseUrl = "https://generativelanguage.googleapis.com/v1beta")
+        {
+            _key = key; _model = model.StartsWith("models/") ? model[7..] : model; _base = baseUrl.TrimEnd('/');
+        }
 
         public string Id => EngineCatalog.Gemini;
         public string Name => "Google Gemini API";
@@ -148,7 +184,7 @@ namespace Kenma.Engines
             return req;
         }
 
-        public async Task<string> EnhanceAsync(string raw, CancellationToken ct)
+        System.Net.Http.HttpRequestMessage Request(string raw, bool stream)
         {
             var body = new JsonObject
             {
@@ -159,17 +195,35 @@ namespace Kenma.Engines
                     ["parts"] = new JsonArray(new JsonObject { ["text"] = Enhancer.Wrap(raw) })
                 })
             };
-            using var req = Auth(HttpJson.Post($"{Base}/models/{Uri.EscapeDataString(_model)}:generateContent", body));
-            var node = await HttpJson.SendAsync(req, Name, false, ct);
+            var method = stream ? "streamGenerateContent?alt=sse" : "generateContent";
+            return Auth(HttpJson.Post($"{_base}/models/{Uri.EscapeDataString(_model)}:{method}", body));
+        }
+
+        /// <summary>The text parts of one response: a whole reply, or one streamed chunk.</summary>
+        static string Parts(JsonNode node)
+        {
             var sb = new StringBuilder();
             foreach (var part in node["candidates"]?[0]?["content"]?["parts"]?.AsArray() ?? new JsonArray())
                 sb.Append(part?["text"]?.GetValue<string>());
-            return HttpJson.Required(sb.ToString(), Name);
+            return sb.ToString();
+        }
+
+        public async Task<string> EnhanceAsync(string raw, CancellationToken ct)
+        {
+            using var req = Request(raw, stream: false);
+            var node = await HttpJson.SendAsync(req, Name, false, ct);
+            return HttpJson.Required(Parts(node), Name);
+        }
+
+        public async Task<string> EnhanceStreamingAsync(string raw, Action<string> onText, CancellationToken ct)
+        {
+            using var req = Request(raw, stream: true);
+            return await HttpJson.StreamAsync(req, Name, false, Parts, onText, ct);
         }
 
         public async Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken ct)
         {
-            using var req = Auth(HttpJson.Get($"{Base}/models?pageSize=200"));
+            using var req = Auth(HttpJson.Get($"{_base}/models?pageSize=200"));
             var node = await HttpJson.SendAsync(req, Name, false, ct);
             return (node["models"]?.AsArray() ?? new JsonArray())
                 .Where(m => m?["supportedGenerationMethods"]?.AsArray().Any(x => x?.GetValue<string>() == "generateContent") == true)

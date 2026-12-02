@@ -141,17 +141,44 @@
                     <CheckBox x:Name="SaveHistoryCheck" Content="Save prompt history on this PC" Margin="0,0,0,8"/>
 
                     <TextBlock Text="Keep history for" Margin="0,0,0,4" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
-                    <ComboBox x:Name="RetentionBox" Margin="0,0,0,16" HorizontalAlignment="Left" MinWidth="160">
+                    <ComboBox x:Name="RetentionBox" Margin="0,0,0,14" HorizontalAlignment="Left" MinWidth="160">
                         <ComboBoxItem Content="7 days" Tag="7"/>
                         <ComboBoxItem Content="30 days" Tag="30"/>
                         <ComboBoxItem Content="90 days" Tag="90"/>
                         <ComboBoxItem Content="Forever" Tag="0"/>
                     </ComboBox>
 
+                    <CheckBox x:Name="UpdatesCheck" Content="Tell me when a new version is available" Margin="0,0,0,4"/>
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,16"
+                               Text="Checks GitHub once a day. Nothing about you or your prompts is sent."/>
+
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Content="Cancel" MinWidth="88" Margin="0,0,8,0" Click="CancelSettings_Click"/>
                         <Button Content="Save" MinWidth="88" Style="{DynamicResource AccentButtonStyle}" Click="SaveSettings_Click"/>
                     </StackPanel>
+
+                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                            Margin="0,20,0,0" Padding="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="About" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6"
+                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            <TextBlock x:Name="AboutVersion" Margin="0,0,0,2" Foreground="{DynamicResource TextFillColorPrimaryBrush}"/>
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                       Text="Free and open source under the MIT license."/>
+                            <WrapPanel Margin="0,0,0,10">
+                                <TextBlock Margin="0,0,14,4"><Hyperlink Tag="repo" Click="AboutLink_Click">GitHub</Hyperlink></TextBlock>
+                                <TextBlock Margin="0,0,14,4"><Hyperlink Tag="releases" Click="AboutLink_Click">Release notes</Hyperlink></TextBlock>
+                                <TextBlock Margin="0,0,14,4"><Hyperlink Tag="bug" Click="AboutLink_Click">Report a bug</Hyperlink></TextBlock>
+                                <TextBlock Margin="0,0,14,4"><Hyperlink Tag="license" Click="AboutLink_Click">License</Hyperlink></TextBlock>
+                            </WrapPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="DiagnosticsBtn" Content="Copy diagnostics" Click="CopyDiagnostics_Click"/>
+                                <TextBlock x:Name="DiagnosticsNote" Style="{StaticResource Caption}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       Text="Version, Windows version and the engine in use, for bug reports. No prompts or keys."/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
         </Border>
