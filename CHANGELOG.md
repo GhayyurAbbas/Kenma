@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 (unreleased)
+## 1.1.0 (2026-12-02)
 
 ### Added
 - **Streaming:** enhanced prompts appear as they're written with the Anthropic, OpenAI, Gemini, OpenRouter, Ollama and LM Studio engines, instead of after a long wait. If an engine fails part-way, its partial text is discarded and the next engine starts fresh. ([#4](https://github.com/GhayyurAbbas/Kenma/issues/4))
