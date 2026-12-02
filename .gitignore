@@ -482,3 +482,6 @@ $RECYCLE.BIN/
 *.swp
 
 dist/
+
+# Local marketing drafts and recordings
+posts/
