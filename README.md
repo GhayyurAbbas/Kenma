@@ -17,9 +17,9 @@ A tiny Windows tray app that turns rough prompts into clear, well-structured one
 
 <br>
 
-<img src="docs/demo.gif" width="420" alt="Kenma demo: a rough prompt is typed, the live clarity score updates, Kenma shows a pre-check and polishes the prompt, the structured result appears, and the engine list is shown in Settings">
+<img src="docs/demo.gif" width="420" alt="Kenma demo: a rough prompt is typed with a live clarity score, Kenma shows a pre-check, then the structured prompt streams in from Google Gemini and is copied to the clipboard">
 
-<sub>A rough one-line request turned into a structured prompt, using Claude Code. Real recording, sped up.</sub>
+<sub>A rough one-line request turned into a structured prompt, streaming live from Google Gemini. Real recording; the wait before the first words is sped up.</sub>
 
 </div>
 
