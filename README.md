@@ -13,7 +13,7 @@ A tiny Windows tray app that turns rough prompts into clear, well-structured one
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4)
 
-[Download](https://github.com/GhayyurAbbas/Kenma/releases/latest) · [Features](#features) · [Engines](#engines) · [Privacy](#privacy) · [FAQ](#faq) · [Build](#build-from-source) · [Feedback](#feedback)
+[Download](https://github.com/GhayyurAbbas/Kenma/releases/latest) · [Features](#features) · [Engines](#engines) · [Privacy](#privacy) · [Roadmap](#roadmap) · [FAQ](#faq) · [Build](#build-from-source) · [Feedback](#feedback)
 
 <br>
 
@@ -110,6 +110,32 @@ API keys can also come from the usual environment variables (`ANTHROPIC_API_KEY`
 | Start with Windows | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` |
 
 To uninstall, untick *Start with Windows*, exit from the tray, delete the app folder and, if you like, the folders above.
+
+## Roadmap
+
+What's coming, in plain words. Each item links to its page on GitHub, where you can 👍 the ones you want most.
+
+**Next: everyday quick wins (1.2)**
+- **Open in ChatGPT, Claude or Gemini** with your prompt already filled in ([#21](https://github.com/GhayyurAbbas/Kenma/issues/21))
+- **Starter actions** for when you don't know what to ask: write an email, summarize, study notes, CV… ([#22](https://github.com/GhayyurAbbas/Kenma/issues/22))
+- **Tone and length controls:** formal or casual, short or detailed ([#23](https://github.com/GhayyurAbbas/Kenma/issues/23))
+- **Your own standing rules,** such as your role, stack or spelling, used every time ([#7](https://github.com/GhayyurAbbas/Kenma/issues/7))
+
+**2.0: use AI anywhere, safely**
+- **Enhance selected text in place** in any app, with one shortcut ([#5](https://github.com/GhayyurAbbas/Kenma/issues/5))
+- **Privacy Shield:** hides names, emails, account numbers and keys before your prompt reaches a cloud AI, and puts them back in the answer ([#20](https://github.com/GhayyurAbbas/Kenma/issues/20))
+- **Answer Kenma's questions inline** and get the final prompt ([#6](https://github.com/GhayyurAbbas/Kenma/issues/6))
+
+**2.1: for everyone, in every language**
+- **Write in your own language** and get a polished English prompt, or any language you choose ([#24](https://github.com/GhayyurAbbas/Kenma/issues/24))
+- **Fix this answer:** Kenma writes the follow-up when an AI's answer misses the mark ([#25](https://github.com/GhayyurAbbas/Kenma/issues/25))
+
+**2.2: deeper Windows integration**
+- **Adapts to the app you're in:** Outlook, Excel, Word, VS Code ([#26](https://github.com/GhayyurAbbas/Kenma/issues/26))
+- **Snip the screen** to include an error or chart, read offline ([#27](https://github.com/GhayyurAbbas/Kenma/issues/27))
+- **Speak instead of type** ([#28](https://github.com/GhayyurAbbas/Kenma/issues/28))
+
+See everything, including smaller items, on the [milestones page](https://github.com/GhayyurAbbas/Kenma/milestones).
 
 ## FAQ
 
