@@ -1,0 +1,93 @@
+name: Bug report
+description: Something in Kenma doesn't work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please **don't paste API keys or private prompts** here.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: I pressed Ctrl+Alt+P, pasted a prompt and pressed Enter. I expected an enhanced prompt, but…
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Settings and choose Ollama
+        2. …
+    validations:
+      required: true
+
+  - type: input
+    id: error
+    attributes:
+      label: Error message
+      description: The exact text Kenma showed, if any.
+
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Engine
+      description: Which engine were you using? (Shown under the Kenma title.)
+      options:
+        - Automatic
+        - Anthropic API
+        - OpenAI API
+        - Google Gemini API
+        - OpenRouter
+        - Claude Code
+        - Ollama (local)
+        - LM Studio (local)
+        - Offline template
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: kenma-version
+    attributes:
+      label: Kenma version
+      description: Right-click Kenma.exe → Properties → Details, or see the release you downloaded.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: download
+    attributes:
+      label: Which download?
+      options:
+        - win-x64 (most PCs)
+        - win-arm64
+        - win-x64-net10-runtime
+        - Scoop
+        - winget
+        - Built from source
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Press Win+R, type `winver`, press Enter.
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (optional)
+      description: |
+        Tray icon → **Open log folder** → open `kenma.log` and paste the lines from around the time of the problem.
+        The log never contains your prompts or API keys.
+      render: text

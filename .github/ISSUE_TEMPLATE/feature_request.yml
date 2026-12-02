@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an idea or improvement for Kenma
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation where Kenma falls short today.
+      placeholder: When I write prompts for image models, I always have to add…
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How would you like it to work?
+    validations:
+      required: true
+
+  - type: textarea
+    id: example
+    attributes:
+      label: Example prompt (optional)
+      description: A rough prompt and what you'd like Kenma to turn it into. Leave out anything private.
+      render: text

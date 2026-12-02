@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and how-to
+    url: https://github.com/GhayyurAbbas/Kenma#faq
+    about: Check the FAQ first (setup, engines, offline use, SmartScreen warning).
+  - name: Download the latest release
+    url: https://github.com/GhayyurAbbas/Kenma/releases/latest
+    about: Make sure you're on the newest version before reporting a bug.
