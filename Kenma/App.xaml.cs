@@ -17,6 +17,7 @@ namespace Kenma
         MainWindow? _win;
         Settings _settings = new();
         bool _errorBalloonShown;
+        bool _restartAsked;
 
         protected override void OnStartup(StartupEventArgs e)
         {
@@ -74,6 +75,9 @@ namespace Kenma
             }
 
             Log.Info($"Kenma starting (v{typeof(App).Assembly.GetName().Version})");
+            // Load what a restart needs now: if Windows later updates .NET under a running Kenma, files that weren't
+            // loaded yet can't be (see RuntimeCheck), and the restart is the way out.
+            _ = Process.GetCurrentProcess().Id;
             AppPaths.MigrateLegacyData();
             Engines.EngineCatalog.MigrateLegacyKeys();
 
@@ -116,7 +120,8 @@ namespace Kenma
             {
                 Log.Error("Unhandled UI exception", a.Exception);
                 a.Handled = true; // keep the tray app alive; the error is in the log
-                NotifyError();
+                if (RuntimeCheck.IsRuntimeGone(a.Exception)) AskToRestart();
+                else NotifyError();
             };
             AppDomain.CurrentDomain.UnhandledException += (_, a) =>
                 Log.Error($"Fatal unhandled exception (terminating={a.IsTerminating})", a.ExceptionObject as Exception);
@@ -125,6 +130,42 @@ namespace Kenma
                 Log.Error("Unobserved task exception", a.Exception);
                 a.SetObserved();
             };
+        }
+
+        /// <summary>.NET was updated under the running Kenma, so it has to restart to work again.</summary>
+        void AskToRestart()
+        {
+            if (_restartAsked) return;
+            _restartAsked = true;
+            Log.Info("The .NET runtime Kenma started with was removed by an update; asking to restart");
+            var answer = MessageBox.Show(
+                "Windows updated .NET while Kenma was running, so Kenma needs to restart to keep working.\n\n" +
+                "Restart Kenma now? Your settings and history are kept.",
+                "Kenma needs a restart", MessageBoxButton.YesNo, MessageBoxImage.Information, MessageBoxResult.Yes);
+            if (answer == MessageBoxResult.Yes) Restart();
+            else _restartAsked = false; // ask again next time it fails
+        }
+
+        void Restart()
+        {
+            try
+            {
+                Log.Info("Restarting");
+                _settings.Save();
+                if (_tray != null) { _tray.Visible = false; _tray.Dispose(); _tray = null; }
+                // Let the new Kenma become the single instance.
+                _mutex?.ReleaseMutex();
+                _mutex?.Dispose();
+                _mutex = null;
+                Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false });
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Restart failed", ex);
+                MessageBox.Show("Kenma couldn't restart itself. Please start Kenma again.", "Kenma",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            Environment.Exit(0);
         }
 
         void NotifyError()

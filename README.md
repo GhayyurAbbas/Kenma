@@ -52,6 +52,10 @@ It lives in the system tray, opens with a global shortcut (**Ctrl+Alt+P** by def
 2. Unzip anywhere and run `Kenma.exe`. No installer and no .NET install needed.
 3. Look for the <code>&lt;◆&gt;</code> icon in the tray, or press **Ctrl+Alt+P**.
 
+Which download? Most people want `win-x64` (or `win-arm64` on Snapdragon PCs): it includes everything it needs.
+The small `win-x64-net10-runtime` zip needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
+installed, and asks you to restart Kenma when Windows updates .NET while it's running.
+
 ### Package managers
 
 ```powershell

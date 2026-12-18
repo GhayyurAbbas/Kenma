@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.1 (2026-12-18)
+
+### Fixed
+- **"Kenma hit an unexpected error" after a .NET update.** The small `net10-runtime` download uses the .NET
+  installed on the PC. When Windows updated .NET while Kenma was running, the old runtime was removed and every
+  prompt failed until Kenma was restarted. Kenma now recognizes this and offers to restart itself, keeping your
+  settings and history. The main downloads carry their own .NET and were never affected.
+
+### Changed
+- The README explains which download to choose.
+
 ## 1.1.0 (2026-12-02)
 
 ### Added
