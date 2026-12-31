@@ -1,0 +1,53 @@
+name: Download stats
+
+# Once a day, saves how many times each release file has been downloaded to downloads.csv on the "stats"
+# branch, so you can see when downloads happened. Bots (winget's checks, scanners) download every file at
+# once; people mostly download the x64 zip.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record download counts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if ! git clone --quiet --depth 1 --branch stats "$url" stats 2>/dev/null; then
+            git init --quiet stats
+            git -C stats checkout --quiet --orphan stats
+            git -C stats remote add origin "$url"
+          fi
+          cd stats
+          [ -f downloads.csv ] || echo "date,release,file,downloads" > downloads.csv
+          today=$(date -u +%F)
+          if grep -q "^$today," downloads.csv; then echo "Already recorded today."; exit 0; fi
+
+          previous=$(tail -n +2 downloads.csv | cut -d, -f1 | sort -u | tail -1)
+          gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq '.[] | .tag_name as $t | .assets[] | "\($t),\(.name),\(.download_count)"' \
+            | sed "s/^/$today,/" >> downloads.csv
+
+          {
+            echo "### Downloads on $today"
+            echo
+            echo "| Release | File | Total | Since ${previous:-start} |"
+            echo "|---|---|---|---|"
+            awk -F, -v t="$today" -v p="$previous" '
+              $1 == p { before[$2 FS $3] = $4 }
+              $1 == t { print "| " $2 " | " $3 " | " $4 " | +" ($4 - before[$2 FS $3]) " |" }
+            ' downloads.csv
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          git add downloads.csv
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "Download counts $today"
+          git push --quiet origin stats
